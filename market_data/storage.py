@@ -1,23 +1,44 @@
 import os
 import pandas as pd
 from typing import List, Optional
+import contextlib
+import fcntl
+
+@contextlib.contextmanager
+def file_lock(symbol: str, lock_type: str, data_dir: str):
+    """
+    Acquire a file-based lock for a symbol.
+    lock_type: 'shared' (read) or 'exclusive' (write)
+    """
+    os.makedirs(data_dir, exist_ok=True)
+    lock_path = os.path.join(data_dir, f"{symbol}.lock")
+    f = open(lock_path, "a")
+    operation = fcntl.LOCK_EX if lock_type == "exclusive" else fcntl.LOCK_SH
+    try:
+        fcntl.flock(f.fileno(), operation)
+        yield
+    finally:
+        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+        f.close()
 
 def save_to_parquet(df: pd.DataFrame, symbol: str, data_dir: str = "data/") -> None:
     """
     Save normalized dataframe to Parquet.
     """
-    os.makedirs(data_dir, exist_ok=True)
-    file_path = os.path.join(data_dir, f"{symbol}.parquet")
-    df.to_parquet(file_path, index=False)
+    with file_lock(symbol, "exclusive", data_dir):
+        os.makedirs(data_dir, exist_ok=True)
+        file_path = os.path.join(data_dir, f"{symbol}.parquet")
+        df.to_parquet(file_path, index=False)
 
 def load_from_parquet(symbol: str, data_dir: str = "data/") -> pd.DataFrame:
     """
     Load data from Parquet for a specific symbol.
     """
-    file_path = os.path.join(data_dir, f"{symbol}.parquet")
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"No data found for {symbol} at {file_path}")
-    return pd.read_parquet(file_path)
+    with file_lock(symbol, "shared", data_dir):
+        file_path = os.path.join(data_dir, f"{symbol}.parquet")
+        if not os.path.exists(file_path):
+            raise FileNotFoundError(f"No data found for {symbol} at {file_path}")
+        return pd.read_parquet(file_path)
 
 def get_available_symbols(data_dir: str = "data/") -> List[str]:
     """
@@ -41,9 +62,10 @@ def save_dividends_to_parquet(
     Save dividend DataFrame to Parquet.
     Stored as <data_dir>/<symbol>_dividends.parquet
     """
-    os.makedirs(data_dir, exist_ok=True)
-    file_path = os.path.join(data_dir, f"{symbol}_dividends.parquet")
-    df.to_parquet(file_path, index=False)
+    with file_lock(f"{symbol}_dividends", "exclusive", data_dir):
+        os.makedirs(data_dir, exist_ok=True)
+        file_path = os.path.join(data_dir, f"{symbol}_dividends.parquet")
+        df.to_parquet(file_path, index=False)
 
 
 def load_dividends_from_parquet(
@@ -53,10 +75,11 @@ def load_dividends_from_parquet(
     Load dividend data for a symbol. Returns None if no dividend file exists.
     Not all symbols pay dividends — a missing file is normal, not an error.
     """
-    file_path = os.path.join(data_dir, f"{symbol}_dividends.parquet")
-    if not os.path.exists(file_path):
-        return None
-    return pd.read_parquet(file_path)
+    with file_lock(f"{symbol}_dividends", "shared", data_dir):
+        file_path = os.path.join(data_dir, f"{symbol}_dividends.parquet")
+        if not os.path.exists(file_path):
+            return None
+        return pd.read_parquet(file_path)
 
 
 def get_data_info(symbol: str, data_dir: str = "data/") -> dict:
