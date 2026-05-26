@@ -14,5 +14,8 @@ where = ["."]
 include = ["market_data*"]
 
 [tool.pyrefly]
-python_interpreter = "venv/bin/python3"
-search_path = [".", "venv/lib/python3.14/site-packages"]
+python_interpreter = "../strategy-research-terminal/backend/.venv/bin/python3"
+search_path = [
+    ".",
+    "../strategy-research-terminal/backend/.venv/lib/python3.14/site-packages",
+]
