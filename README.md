@@ -4,8 +4,8 @@
 
 Part of the three-component Strategy Research Platform:
 - **Market Data Pipeline** — Data ingestion, normalization, storage, & event streaming (this component)
-- [Event-Driven Backtesting Engine](file:///Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/Event-Driven-Backtesting-Engine) — Core event simulation engine
-- [Strategy Research Terminal](file:///Users/khushalarora/Documents/Career/Trading-System-Workspace/market-data-pipeline/strategy-research-terminal) — REST/WS API layer and Next.js frontend dashboard
+- [Event-Driven Backtesting Engine](https://github.com/khushal0811/Event-Driven-Backtesting-Engine) — Core event simulation engine
+- [Strategy Research Terminal](https://github.com/khushal0811/strategy-research-terminal) — REST/WS API layer and Next.js frontend dashboard
 
 ---
 
