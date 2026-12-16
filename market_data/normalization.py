@@ -43,7 +43,7 @@ def normalize_data(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
             break
 
     if date_col:
-        df.rename(columns={date_col: 'timestamp'}, inplace=True)
+        df = df.rename(columns={date_col: 'timestamp'})
     elif 'timestamp' not in df.columns:
         raise ValueError(
             f"Could not find a date/datetime column in columns: {list(df.columns)}"

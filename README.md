@@ -85,6 +85,15 @@ market_data/
 scripts/fetch_data.py   command line downloader
 ```
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests run offline: Yahoo Finance is replaced with canned data. They cover cleaning the raw data, the Parquet round trip and symbol listing, chronological merging of prices and dividends, and that prices are requested unadjusted so dividends are not counted twice.
+
 ## Limitations
 
 - `yfinance` is an unofficial scraper. It can be rate limited or blocked (cloud servers especially), and Yahoo can change its data without notice.
