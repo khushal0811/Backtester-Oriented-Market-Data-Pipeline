@@ -21,6 +21,20 @@ def file_lock(symbol: str, lock_type: str, data_dir: str):
         fcntl.flock(f.fileno(), fcntl.LOCK_UN)
         f.close()
 
+def _write_parquet_atomic(df: pd.DataFrame, file_path: str) -> None:
+    """
+    Write to a temp file in the same directory, then rename over the target.
+    A crash or kill mid-write leaves the old file intact instead of a truncated one.
+    """
+    tmp_path = f"{file_path}.{os.getpid()}.tmp"
+    try:
+        df.to_parquet(tmp_path, index=False)
+        os.replace(tmp_path, file_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
 def save_to_parquet(df: pd.DataFrame, symbol: str, data_dir: str = "data/") -> None:
     """
     Save normalized dataframe to Parquet.
@@ -28,7 +42,7 @@ def save_to_parquet(df: pd.DataFrame, symbol: str, data_dir: str = "data/") -> N
     with file_lock(symbol, "exclusive", data_dir):
         os.makedirs(data_dir, exist_ok=True)
         file_path = os.path.join(data_dir, f"{symbol}.parquet")
-        df.to_parquet(file_path, index=False)
+        _write_parquet_atomic(df, file_path)
 
 def load_from_parquet(symbol: str, data_dir: str = "data/") -> pd.DataFrame:
     """
@@ -65,7 +79,7 @@ def save_dividends_to_parquet(
     with file_lock(f"{symbol}_dividends", "exclusive", data_dir):
         os.makedirs(data_dir, exist_ok=True)
         file_path = os.path.join(data_dir, f"{symbol}_dividends.parquet")
-        df.to_parquet(file_path, index=False)
+        _write_parquet_atomic(df, file_path)
 
 
 def load_dividends_from_parquet(

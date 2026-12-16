@@ -14,7 +14,7 @@ Part of the three-component Strategy Research Platform:
 The pipeline is split into four sequential stages to keep data ingestion cleanly separated from execution and backtesting systems:
 
 ```
-        Ingestion (yfinance API, auto_adjust=True)
+        Ingestion (yfinance API, auto_adjust=False)
                            │
                            ▼
           Normalization (Schema & UTC conversion)
@@ -26,7 +26,7 @@ The pipeline is split into four sequential stages to keep data ingestion cleanly
          Event Stream (Chronological Generator)
 ```
 
-1. **Ingestion**: Downloads asset parameters and corporate actions from yfinance using `auto_adjust=True` to retrieve split-adjusted, dividend-corrected historical pricing.
+1. **Ingestion**: Downloads asset parameters and corporate actions from yfinance using `auto_adjust=False`, so prices are split-adjusted but **not** dividend-adjusted. Dividends are stored separately and credited as cash by the engine; adjusting the prices as well would count every dividend twice. Writes to Parquet are locked and atomic (temp file then rename).
 2. **Normalization**: Standardizes column labels, handles missing values, and converts all datetime indexes to UTC timezone-aware objects.
 3. **Storage**: Saves files in partitioned format using Apache Parquet for high-performance reading (OHLCV stored in `{symbol}.parquet`, dividend events stored in `{symbol}_dividends.parquet`).
 4. **Event Stream**: Converts static historical tables into structured generator sequences of `MarketEvent` and `DividendEvent` objects.
