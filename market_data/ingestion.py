@@ -21,7 +21,11 @@ def fetch_symbol(symbol: str, start: str, end: str, interval: str = "1d") -> Opt
             start=start,
             end=end,
             interval=interval,
-            auto_adjust=True,   # Adjusts for splits and dividends
+            # Prices are split-adjusted but NOT dividend-adjusted. Dividends are stored
+            # separately and credited to the portfolio as cash by the engine. Using
+            # auto_adjust=True here would fold dividends into the prices as well and
+            # count them twice.
+            auto_adjust=False,
             progress=False
         )
         if df is None or df.empty:
